@@ -4,12 +4,22 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import Logo from "@/components/Logo";
 
+const MESAZHET: Record<string, string> = {
+  hyr: "Hyr me GitHub para se te ndryshosh cmimin.",
+  ndaluar: "Nuk ke leje per kete profil. Cmimi nuk ndryshoi.",
+  fushe: "Shkruaj nje cmim te plote nga 1 deri ne 1000.",
+  databaza: "Nuk u lidhem me databazen. Provo perseri.",
+};
+
 export default async function NdryshoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ gabim?: string }>;
 }) {
   const { id } = await params;
+  const { gabim } = await searchParams;
   const numId = Number(id);
   if (!Number.isInteger(numId)) notFound();
 
@@ -28,7 +38,7 @@ export default async function NdryshoPage({
         <div className="site-header">
           <Logo />
         </div>
-        <p>Nuk ke leje ta ndryshosh këtë profil.</p>
+        <p>{MESAZHET.ndaluar}</p>
         <Link href="/" className="text-blue-500">
           ← Kthehu
         </Link>
@@ -38,20 +48,36 @@ export default async function NdryshoPage({
 
   async function ruaj(formData: FormData) {
     "use server";
-    const s = await auth();
-    const l = (s?.user as { login?: string } | undefined)?.login;
-    if (!l) return;
+    let mesazh = "";
+    try {
+      const s = await auth();
+      const l = (s?.user as { login?: string } | undefined)?.login;
+      if (!l) {
+        mesazh = "hyr";
+      } else {
+        const price = Number(formData.get("price"));
+        if (!Number.isInteger(price) || price <= 0 || price > 1000) {
+          mesazh = "fushe";
+        } else {
+          const sql = neon(process.env.DATABASE_URL!);
+          const updated = await sql`
+            UPDATE handymen SET price_per_hour = ${price}
+            WHERE id = ${numId} AND owner_login = ${l}
+            RETURNING id
+          `;
+          mesazh = updated.length === 1 ? "ruajtur" : "ndaluar";
+        }
+      }
+    } catch {
+      mesazh = "databaza";
+    }
 
-    const price = Number(formData.get("price"));
-    if (!Number.isInteger(price) || price <= 0 || price > 1000) return;
-
-    const sql = neon(process.env.DATABASE_URL!);
-    await sql`
-      UPDATE handymen SET price_per_hour = ${price}
-      WHERE id = ${numId} AND owner_login = ${l}
-    `;
-    redirect(`/puntori/${numId}`);
+    if (mesazh === "ruajtur") redirect(`/puntori/${numId}`);
+    if (mesazh === "hyr") redirect("/");
+    redirect(`/puntori/${numId}/ndrysho?gabim=${mesazh}`);
   }
+
+  const mesazhi = gabim ? MESAZHET[gabim] : undefined;
 
   return (
     <main className="page-shell">
@@ -61,7 +87,12 @@ export default async function NdryshoPage({
       <Link href={`/puntori/${numId}`} className="text-blue-500">
         ← Kthehu
       </Link>
-      <h1 className="text-2xl font-bold mt-3">Ndrysho çmimin</h1>
+      <h1 className="text-2xl font-bold mt-3">Ndrysho cmimin</h1>
+      {mesazhi && (
+        <p role="alert" className="mt-3 text-red-500">
+          {mesazhi}
+        </p>
+      )}
       <form action={ruaj} className="space-y-3 mt-4">
         <input
           name="price"
