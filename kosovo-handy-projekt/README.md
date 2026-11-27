@@ -12,3 +12,5 @@ Aplikacion web mobile (PWA) që i lidh klientët në Kosovë me puntorë të sh�
 ## Teknologjia
 Next.js, TypeScript, Tailwind, Neon (PostgreSQL), Auth.js
 
+LumiB
+
