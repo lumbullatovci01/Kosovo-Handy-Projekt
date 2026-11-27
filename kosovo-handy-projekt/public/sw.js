@@ -65,3 +65,41 @@ self.addEventListener("fetch", event => {
   }
   // POST, /api/auth, /ndrysho dhe faqet private nuk ruhen.
 });
+
+// NOVA: marrja e njoftimit push
+self.addEventListener("push", event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Kosovo Handy", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: data.url || "/" },
+    })
+  );
+});
+
+// NOVA: klikimi mbi njoftimin
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  let target = new URL("/", self.location.origin);
+  try {
+    const candidate = new URL(event.notification.data?.url || "/", self.location.origin);
+    if (candidate.origin === self.location.origin) target = candidate;
+  } catch {
+    /* mbetet faqja kryesore */
+  }
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+      for (const c of list) {
+        if (c.url === target.href && "focus" in c) return c.focus();
+      }
+      return clients.openWindow(target.href);
+    })
+  );
+});

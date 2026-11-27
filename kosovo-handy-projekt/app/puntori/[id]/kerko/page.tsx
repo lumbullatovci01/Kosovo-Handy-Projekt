@@ -4,6 +4,7 @@ import Link from "next/link";
 import VendiPunes from "@/components/VendiPunes";
 import DergoButoni from "@/components/DergoButoni";
 import Logo from "@/components/Logo";
+import { notifyNewRequest } from "@/lib/push"; // NOVA: ishte notifyOwner
 
 const MESAZHET_GABIMI: Record<string, string> = {
   fusha: "Plotesoji te gjitha fushat. Hapesirat bosh nuk llogariten.",
@@ -54,6 +55,15 @@ export default async function KerkoPage({
       VALUES
         (${numId}, ${emri}, ${telefoni}, ${qyteti}, ${adresa}, ${data}, ${pershkrimi})
     `;
+
+    // NOVA: njofto puntorin dhe adminet
+    await notifyNewRequest(numId, {
+      name: emri,
+      phone: telefoni,
+      city: qyteti,
+      description: pershkrimi,
+    });
+
     redirect(`/kerkesa-u-dergua?puntori=${numId}`);
   }
 

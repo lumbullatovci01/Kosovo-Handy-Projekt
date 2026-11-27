@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import Logo from "@/components/Logo";
+import NjoftimeButoni from "@/components/NjoftimeButoni";
 
 export default async function KerkesatPage({
   params,
@@ -49,6 +50,7 @@ export default async function KerkesatPage({
       </div>
       <Link href={`/puntori/${numId}`} className="text-blue-500">← Kthehu</Link>
       <h1 className="text-2xl font-bold mt-3">Kerkesat per {h.name}</h1>
+      <NjoftimeButoni /> {/* NOVA: butoni per njoftime */}
 
       {kerkesat.length === 0 && <p className="mt-4">Ende nuk ka kerkesa.</p>}
 
