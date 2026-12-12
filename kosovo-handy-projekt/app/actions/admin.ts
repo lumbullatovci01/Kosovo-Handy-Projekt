@@ -1,0 +1,74 @@
+"use server";
+
+import { auth } from "@/auth";
+import { isAdmin } from "@/lib/admin";
+import { neon } from "@neondatabase/serverless";
+import { revalidatePath } from "next/cache";
+
+const STATUSES = ["e_re", "ne_proces", "e_perfunduar"];
+
+async function checkAdmin() {
+  const session = await auth();
+  const login = (session?.user as { login?: string } | undefined)?.login;
+  return isAdmin(login);
+}
+
+function readHandyman(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  const trade = String(formData.get("trade") ?? "").trim();
+  const city = String(formData.get("city") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim() || null;
+  const price = Number(formData.get("price"));
+  if (!name || !trade || !city) return null;
+  if (!Number.isInteger(price) || price <= 0 || price > 1000) return null;
+  return { name, trade, city, phone, price };
+}
+
+function refresh() {
+  revalidatePath("/admin/puntoret");
+  revalidatePath("/");
+}
+
+export async function updateRequestStatus(formData: FormData) {
+  if (!(await checkAdmin())) return;
+
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!id || !STATUSES.includes(status)) return;
+
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`UPDATE requests SET status = ${status} WHERE id = ${id}`;
+  revalidatePath("/admin/kerkesat");
+}
+
+export async function addHandyman(formData: FormData) {
+  if (!(await checkAdmin())) return;
+
+  const p = readHandyman(formData);
+  if (!p) return;
+
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`
+    INSERT INTO handymen (name, trade, city, phone, price_per_hour)
+    VALUES (${p.name}, ${p.trade}, ${p.city}, ${p.phone}, ${p.price})
+  `;
+  refresh();
+}
+
+export async function updateHandyman(formData: FormData) {
+  if (!(await checkAdmin())) return;
+
+  const id = Number(formData.get("id"));
+  const p = readHandyman(formData);
+  if (!Number.isInteger(id) || !p) return;
+
+  const sql = neon(process.env.DATABASE_URL!);
+  await sql`
+    UPDATE handymen
+    SET name = ${p.name}, trade = ${p.trade}, city = ${p.city},
+        phone = ${p.phone}, price_per_hour = ${p.price}
+    WHERE id = ${id}
+  `;
+  revalidatePath(`/puntori/${id}`);
+  refresh();
+}
