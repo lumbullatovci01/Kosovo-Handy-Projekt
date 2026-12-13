@@ -24,83 +24,116 @@ export default async function Home({
         LIMIT 5
       `;
 
-  const chip = "shrink-0 rounded-full border px-4 py-2 text-sm";
-  const active = "border-teal-700 bg-teal-700 text-white";
-  const idle = "border-gray-200 bg-white text-gray-700 hover:border-teal-700";
+  const wrap = "mx-auto w-full max-w-7xl px-4 md:px-8";
+  const chip = "shrink-0 rounded-lg border px-4 py-2 text-sm font-medium";
+  const active = "border-slate-900 bg-slate-900 text-white";
+  const idle =
+    "border-slate-200 bg-white text-slate-600 hover:border-slate-400";
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-4 md:px-8 md:py-6">
-      <AuthBar />
+    <main className="min-h-screen w-full">
+      <div className={`${wrap} pt-4`}>
+        <AuthBar />
+      </div>
 
-      <section className="mt-3 rounded-3xl bg-gradient-to-br from-teal-800 to-teal-600 p-6 text-white md:p-14">
-        <h1 className="max-w-2xl text-3xl font-bold md:text-5xl">
-          Gjej ndihmen qe te duhet ne shtepi
-        </h1>
-        <p className="mt-3 max-w-xl text-teal-100 md:text-lg">
-          Puntore te besueshem, me cmime te qarta dhe vleresime.
-        </p>
-        <a
-          href="#top"
-          className="mt-6 inline-block rounded-xl bg-amber-400 px-6 py-3 font-semibold text-black"
+      <section className="bg-teal-900 text-white">
+        <div
+          className={`${wrap} grid items-center gap-8 py-12 md:grid-cols-2 md:py-24`}
         >
-          Shiko puntoret
-        </a>
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
+              Gjej ndihmen qe te duhet ne shtepi
+            </h1>
+            <p className="mt-4 max-w-md text-teal-100 md:text-lg">
+              Puntore te besueshem, me cmime te qarta dhe vleresime.
+            </p>
+          </div>
+
+          <form
+            action="/#top"
+            className="rounded-2xl bg-white p-6 text-slate-900"
+          >
+            <label htmlFor="profesioni" className="text-lg font-semibold">
+              Cfare pune ke?
+            </label>
+            <select
+              key={profesioni}
+              id="profesioni"
+              name="profesioni"
+              defaultValue={profesioni ?? ""}
+              className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-3"
+            >
+              <option value="">Te gjitha profesionet</option>
+              {trades.map((t) => (
+                <option key={t.trade} value={t.trade}>
+                  {t.trade}
+                </option>
+              ))}
+            </select>
+            <button className="button button-primary mt-3 w-full">
+              Kerko puntorin
+            </button>
+          </form>
+        </div>
       </section>
 
-      <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 md:flex-wrap md:justify-center">
-        <Link href="/" className={`${chip} ${!profesioni ? active : idle}`}>
-          Te gjithe
-        </Link>
-        {trades.map((t) => (
-          <Link
-            key={t.trade}
-            href={`/?profesioni=${encodeURIComponent(t.trade)}`}
-            className={`${chip} ${profesioni === t.trade ? active : idle}`}
-          >
-            {t.trade}
+      <div className={`${wrap} py-10`}>
+        <nav className="flex gap-2 overflow-x-auto pb-2 md:flex-wrap">
+          <Link href="/" className={`${chip} ${!profesioni ? active : idle}`}>
+            Te gjithe
           </Link>
-        ))}
-      </nav>
+          {trades.map((t) => (
+            <Link
+              key={t.trade}
+              href={`/?profesioni=${encodeURIComponent(t.trade)}`}
+              className={`${chip} ${profesioni === t.trade ? active : idle}`}
+            >
+              {t.trade}
+            </Link>
+          ))}
+        </nav>
 
-      <h2 id="top" className="mt-6 mb-4 text-xl font-bold md:text-3xl">
-        {profesioni ? `Me te miret: ${profesioni}` : "Top 5 puntoret"}
-      </h2>
+        <h2
+          id="top"
+          className="mt-8 mb-4 text-2xl font-semibold tracking-tight"
+        >
+          {profesioni ? `Me te miret: ${profesioni}` : "Top 5 puntoret"}
+        </h2>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {handymen.map((h, i) => (
-          <Link
-            key={h.id}
-            href={`/puntori/${h.id}`}
-            className={`flex flex-col justify-between rounded-2xl p-5 text-black shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${
-              i === 0
-                ? "border-2 border-amber-400 bg-amber-50 sm:col-span-2"
-                : "border border-gray-200 bg-white"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-700 text-lg font-bold text-white">
-                {String(h.name).charAt(0)}
-              </div>
-              <div className="min-w-0">
-                <div className="text-lg font-semibold">{h.name}</div>
-                <div className="text-sm text-gray-500">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {handymen.map((h) => (
+            <Link
+              key={h.id}
+              href={`/puntori/${h.id}`}
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:border-teal-700 hover:shadow-md"
+            >
+              <div>
+                <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-teal-50 text-xl font-semibold text-teal-800">
+                  {String(h.name).charAt(0)}
+                </div>
+                <div className="mt-4 font-semibold">{h.name}</div>
+                <div className="text-sm text-slate-500">
                   {h.trade} · {h.city}
                 </div>
               </div>
-              <span className="ml-auto text-sm font-bold text-teal-700">
-                #{i + 1}
-              </span>
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-3">
-              <span className="font-semibold">⭐ {h.rating}</span>
-              <span className="font-semibold">{h.price_per_hour} €/ore</span>
-            </div>
-          </Link>
-        ))}
+              <div className="mt-5 flex justify-between border-t border-slate-100 pt-4 text-sm">
+                <span>{h.rating ? `★ ${h.rating}` : "Pa vleresim"}</span>
+                <span className="font-semibold">{h.price_per_hour} €/ore</span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
 
-      <footer className="mt-10 border-t border-gray-200 py-6 text-center text-sm text-gray-500">
-        Kosovo Handy · Lum Bullatovci
+      <footer className="border-t border-slate-200 bg-white">
+        <div
+          className={`${wrap} flex flex-wrap justify-between gap-3 py-8 text-sm text-slate-500`}
+        >
+          <span>© 2026 Kosovo Handy</span>
+          <Link href="/info" className="hover:text-teal-700">
+            Rreth platformes
+          </Link>
+        </div>
       </footer>
     </main>
   );
