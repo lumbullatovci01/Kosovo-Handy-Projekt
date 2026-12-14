@@ -15,6 +15,9 @@ const services = [
   ["Saldator", "saldator"],
   ["Xhamaxhi", "xhamaxhi"],
   ["Kopshtar", "kopshtar"],
+  ["Kulmpunues", "kulmpunues"],
+  ["Transportues", "transportues"],
+  ["Servisues pajisjesh", "pajisje"],
 ];
 
 export default function ServicesPage() {
@@ -29,7 +32,7 @@ export default function ServicesPage() {
           >
             <div
               className="h-44 bg-teal-800 bg-cover bg-center"
-              style={{ backgroundImage: `url(/sherbimet/${file}.jpg)` }}
+              style={{ backgroundImage: `url(/sherbimet/fotot/${file}.jpg)` }}
             />
             <div className="p-4 font-semibold">{name}</div>
           </Link>
