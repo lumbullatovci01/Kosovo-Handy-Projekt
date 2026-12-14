@@ -1,4 +1,4 @@
-const CACHE = "kosovo-handy-public-v1";
+const CACHE = "kosovo-handy-public-v3";
 const API = "/api/puntoret";
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 

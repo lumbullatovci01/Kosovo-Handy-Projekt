@@ -1,62 +1,220 @@
 <!doctype html>
-<html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kosovo Handy · Lista e ruajtur</title>
-<style>
-body{margin:0;background:#0b101b;color:#edf2ff;font:18px/1.6 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px}h1{font-size:clamp(28px,7vw,42px)}button,a{font:inherit;color:inherit}button{padding:12px 18px;border:2px solid #93c5fd;border-radius:12px;background:#1e3a8a;cursor:pointer}button:disabled{opacity:.7;cursor:not-allowed}a{color:#93c5fd}.card{padding:18px;margin:18px 0;border:1px solid #546078;border-radius:14px}.card h2{font-size:22px;margin:0 0 6px}#source{padding:16px;border-left:4px solid #93c5fd;background:#1c2438}time{overflow-wrap:anywhere}*:focus-visible{outline:3px solid #93c5fd;outline-offset:4px}
-</style></head><body><main>
-<p>Kosovo Handy · Lexim publik</p><h1>Puntorët, edhe pa internet</h1>
-<p id="source" role="status" aria-live="polite">Po lexojmë listën…</p>
-<p>Ruajtur për herë të fundit: <time id="saved">—</time></p>
-<button id="refresh" type="button">Rifresko listën</button>
-<div id="list"></div>
-<button id="book" disabled>Kërko shërbim · kërkon lidhje dhe server</button>
-<p>Kjo pamje shërben vetëm për lexim. Çmimet mund të kenë ndryshuar; asnjë kërkesë nuk është dërguar.</p>
-<a href="/">Kthehu te aplikacioni</a>
-</main><script>
-const source = document.querySelector("#source");
-const list = document.querySelector("#list");
-const refresh = document.querySelector("#refresh");
+<html lang="sq">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kosovo Handy · Puntoret</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0b101b;
+        color: #edf2ff;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: auto;
+        padding: 24px 16px;
+      }
+      h1 {
+        font-size: clamp(26px, 7vw, 36px);
+        line-height: 1.2;
+        margin: 0 0 12px;
+      }
+      button,
+      input,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        padding: 12px 18px;
+        border: 1px solid #60a5fa;
+        border-radius: 12px;
+        background: #1d4ed8;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      a {
+        display: inline-block;
+        margin-top: 12px;
+        color: #93c5fd;
+      }
+      #source {
+        padding: 12px 14px;
+        border-left: 4px solid #60a5fa;
+        border-radius: 8px;
+        background: #1c2438;
+      }
+      .muted {
+        color: #9aa8c7;
+        font-size: 14px;
+      }
+      #search {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 14px;
+        margin: 12px 0;
+        border: 1px solid #3b4a6b;
+        border-radius: 12px;
+        background: #141c2e;
+      }
+      #list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+        margin: 16px 0;
+      }
+      .card {
+        padding: 18px;
+        border: 1px solid #2f3b55;
+        border-radius: 16px;
+        background: #141c2e;
+      }
+      .card[hidden] {
+        display: none;
+      }
+      .card h2 {
+        font-size: 19px;
+        margin: 0 0 4px;
+      }
+      .card p {
+        margin: 0 0 12px;
+        color: #c3cde3;
+      }
+      .tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tag {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #22304f;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      #book {
+        width: 100%;
+        background: #1c2438;
+        border-color: #546078;
+      }
+      *:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Gjej puntorin, edhe pa internet</h1>
+      <p id="source" role="status" aria-live="polite">Po lexojme listen…</p>
+      <p class="muted">Ruajtur per here te fundit: <time id="saved">—</time></p>
+      <input
+        id="search"
+        type="search"
+        placeholder="Kerko emrin, zanatin ose qytetin"
+        aria-label="Kerko puntor"
+      />
+      <button id="refresh" type="button">Rifresko listen</button>
+      <div id="list"></div>
+      <p id="empty" role="status" hidden>
+        Nuk u gjet asnje puntor. Provo nje fjale tjeter.
+      </p>
+      <button id="book" disabled>Per te kerkuar sherbim duhet internet</button>
+      <p class="muted">
+        Cmimet mund te kene ndryshuar. Nga kjo faqe nuk dergohet asnje kerkese.
+      </p>
+      <a href="/">Kthehu te aplikacioni</a>
+    </main>
+    <script>
+      const source = document.querySelector("#source");
+      const list = document.querySelector("#list");
+      const refresh = document.querySelector("#refresh");
+      const search = document.querySelector("#search");
+      const empty = document.querySelector("#empty");
 
-async function load() {
-  refresh.disabled = true;
-  source.textContent = "Po kërkojmë listën…";
-  try {
-    const response = await fetch("/api/puntoret", { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok || !Array.isArray(data.puntoret)) throw new Error("no_snapshot");
+      const simplify = (text) =>
+        text
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
 
-    list.replaceChildren();
-    for (const p of data.puntoret) {
-      const card = document.createElement("article");
-      card.className = "card";
-      const title = document.createElement("h2");
-      title.textContent = p.name;
-      const details = document.createElement("p");
-      details.textContent = p.trade + " · " + p.city + " · " + p.price_per_hour + "€/orë · ⭐ " + p.rating;
-      card.append(title, details);
-      list.append(card);
-    }
+      function filterList() {
+        const query = simplify(search.value.trim());
+        let visible = 0;
+        for (const card of list.children) {
+          card.hidden = !simplify(card.textContent).includes(query);
+          if (!card.hidden) visible++;
+        }
+        empty.hidden = !list.children.length || visible > 0;
+      }
 
-    const saved = response.headers.get("x-handy-saved-at");
-    document.querySelector("#saved").textContent = saved
-      ? new Date(saved).toLocaleString("sq-AL")
-      : "Lexuar drejtpërdrejt; kopja ende nuk u ruajt.";
-    source.textContent = response.headers.get("x-handy-source") === "cache"
-      ? "Lista e fundit e ruajtur · Mund të jetë vjetruar. Serveri nuk u arrit."
-      : "Lista erdhi nga serveri. Lexo sërish para çdo veprimi.";
-  } catch {
-    source.textContent = list.children.length
-      ? "Lidhja dështoi. Lista në ekran është e mëparshme; nuk ka konfirmim të ri."
-      : "Ende nuk ka listë të ruajtur. Hape aplikacionin me internet dhe provo përsëri.";
-  } finally {
-    refresh.disabled = false;
-  }
-}
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+      }
 
-refresh.addEventListener("click", load);
-window.addEventListener("offline", () => { source.textContent = "Lidhja duket e ndërprerë. Lista e shfaqur mund të jetë e vjetër."; });
-window.addEventListener("online", () => { source.textContent = "Rrjeti duket i lidhur. Shtyp Rifresko listën për ta pyetur serverin."; });
-load();
-        </script>
-    </body>
+      async function load() {
+        refresh.disabled = true;
+        source.textContent = "Po kerkojme listen…";
+        try {
+          const response = await fetch("/api/puntoret", { cache: "no-store" });
+          const data = await response.json();
+          if (!response.ok || !Array.isArray(data.puntoret))
+            throw new Error("no_snapshot");
+
+          list.replaceChildren();
+          for (const p of data.puntoret) {
+            const card = element("article", "card", "");
+            const tags = element("div", "tags", "");
+            tags.append(
+              element("span", "tag", p.price_per_hour + " €/ore"),
+              element("span", "tag", "⭐ " + p.rating),
+            );
+            card.append(
+              element("h2", "", p.name),
+              element("p", "", p.trade + " · " + p.city),
+              tags,
+            );
+            list.append(card);
+          }
+          filterList();
+
+          const saved = response.headers.get("x-handy-saved-at");
+          document.querySelector("#saved").textContent = saved
+            ? new Date(saved).toLocaleString("sq-AL")
+            : "ende e paruajtur";
+          source.textContent =
+            response.headers.get("x-handy-source") === "cache"
+              ? "Je duke pare listen e ruajtur. Mund te jete e vjeter."
+              : "Lista eshte e perditesuar.";
+        } catch {
+          source.textContent = list.children.length
+            ? "Nuk u lidhem. Po shfaqet lista e meparshme."
+            : "Ende s'ka liste te ruajtur. Hape aplikacionin me internet dhe provo perseri.";
+        } finally {
+          refresh.disabled = false;
+        }
+      }
+
+      search.addEventListener("input", filterList);
+      refresh.addEventListener("click", load);
+      window.addEventListener("offline", () => {
+        source.textContent = "S'ka internet. Lista mund te jete e vjeter.";
+      });
+      window.addEventListener("online", () => {
+        source.textContent = "Interneti u kthye. Shtyp Rifresko listen.";
+      });
+      load();
+    </script>
+  </body>
 </html>

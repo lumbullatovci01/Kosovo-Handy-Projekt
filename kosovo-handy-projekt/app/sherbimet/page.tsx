@@ -14,6 +14,7 @@ const services = [
   ["Gipsist", "gipsist"],
   ["Saldator", "saldator"],
   ["Xhamaxhi", "xhamaxhi"],
+  ["Kopshtar", "kopshtar"],
 ];
 
 export default function ServicesPage() {
