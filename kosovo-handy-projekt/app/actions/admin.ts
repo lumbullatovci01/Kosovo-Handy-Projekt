@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import { neon } from "@neondatabase/serverless";
 import { revalidatePath } from "next/cache";
+import { notifyRequestStatus } from "@/lib/push";
 
 const STATUSES = ["e_re", "ne_proces", "e_perfunduar"];
 
@@ -37,7 +38,18 @@ export async function updateRequestStatus(formData: FormData) {
   if (!id || !STATUSES.includes(status)) return;
 
   const sql = neon(process.env.DATABASE_URL!);
-  await sql`UPDATE requests SET status = ${status} WHERE id = ${id}`;
+  const updated = await sql`
+    UPDATE requests
+    SET status = ${status}
+    WHERE id = ${id} AND status <> ${status}
+    RETURNING id
+  `;
+  if (updated.length > 0) {
+    await notifyRequestStatus(
+      Number(id),
+      status as "e_re" | "ne_proces" | "e_perfunduar"
+    );
+  }
   revalidatePath("/admin/kerkesat");
 }
 

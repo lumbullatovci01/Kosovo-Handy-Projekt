@@ -5,12 +5,21 @@ import VendiPunes from "@/components/VendiPunes";
 import DergoButoni from "@/components/DergoButoni";
 import Logo from "@/components/Logo";
 import { notifyNewRequest } from "@/lib/push"; // NOVA: ishte notifyOwner
+import { auth } from "@/auth";
 
 const MESAZHET_GABIMI: Record<string, string> = {
   fusha: "Plotesoji te gjitha fushat. Hapesirat bosh nuk llogariten.",
   telefoni: "Shkruaj nje numer telefoni te vlefshem, p.sh. +38344111222.",
   adresa: "Adresa eshte shume e gjate (maksimumi 200 shkronja).",
+  data: "Zgjidh daten e sotme ose nje date ne te ardhmen.",
 };
+
+function dataLokaleISO(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export default async function KerkoPage({
   params,
@@ -31,6 +40,10 @@ export default async function KerkoPage({
 
   async function dergo(formData: FormData) {
     "use server";
+    const session = await auth();
+    const clientLogin =
+      (session?.user as { login?: string } | undefined)?.login?.trim().toLowerCase() ||
+      null;
     const emri = String(formData.get("emri") ?? "").trim();
     const telefoni = String(formData.get("telefoni") ?? "").trim();
     const qyteti = String(formData.get("qyteti") ?? "").trim();
@@ -47,13 +60,18 @@ export default async function KerkoPage({
     if (adresa && adresa.length > 200) {
       redirect(`/puntori/${numId}/kerko?gabim=adresa`);
     }
+    if (data) {
+      if (data < dataLokaleISO()) {
+        redirect(`/puntori/${numId}/kerko?gabim=data`);
+      }
+    }
 
     const sql = neon(process.env.DATABASE_URL!);
     await sql`
       INSERT INTO requests
-        (handyman_id, client_name, client_phone, city, address, preferred_date, description)
+        (handyman_id, client_name, client_phone, city, address, preferred_date, description, client_login)
       VALUES
-        (${numId}, ${emri}, ${telefoni}, ${qyteti}, ${adresa}, ${data}, ${pershkrimi})
+        (${numId}, ${emri}, ${telefoni}, ${qyteti}, ${adresa}, ${data}, ${pershkrimi}, ${clientLogin})
     `;
 
     // NOVA: njofto puntorin dhe adminet
@@ -69,6 +87,7 @@ export default async function KerkoPage({
 
   const input = "w-full border rounded-lg p-2 bg-transparent";
   const mesazhi = gabim ? MESAZHET_GABIMI[gabim] : undefined;
+  const sot = dataLokaleISO();
 
   return (
     <main className="page-shell">
@@ -89,7 +108,7 @@ export default async function KerkoPage({
         <input name="emri" placeholder="Emri juaj" required className={input} />
         <input name="telefoni" placeholder="Telefoni" required className={input} />
         <input name="qyteti" placeholder="Qyteti" required className={input} />
-        <input name="data" type="date" className={input} />
+        <input name="data" type="date" min={sot} className={input} />
         <textarea
           name="pershkrimi"
           placeholder="Pershkruaj punen qe te duhet"

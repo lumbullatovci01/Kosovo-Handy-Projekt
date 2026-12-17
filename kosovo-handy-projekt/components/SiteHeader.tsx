@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { auth, signOut } from "../auth";
+import { isAdmin } from "../lib/admin";
 import Logo from "./Logo";
+import NotificationBell from "./NotificationBell";
 
 const links = [
   ["/", "Home"],
@@ -12,6 +14,8 @@ const links = [
 
 export default async function SiteHeader() {
   const session = await auth();
+  const login = (session?.user as { login?: string } | undefined)?.login;
+  const adminAccess = isAdmin(login);
 
   return (
     <div className="global-header mx-auto w-full max-w-7xl px-4 pt-4 md:px-8">
@@ -25,16 +29,23 @@ export default async function SiteHeader() {
           ))}
         </nav>
         {session?.user ? (
-          <form
-            action={async () => {
-              "use server";
-              await signOut();
-            }}
-            className="auth-actions"
-          >
+          <div className="auth-actions">
+            <NotificationBell />
             <span className="user-name">{session.user.name}</span>
-            <button className="button button-secondary">Dil</button>
-          </form>
+            {adminAccess && (
+              <Link href="/admin/kerkesat" className="button button-secondary">
+                Paneli
+              </Link>
+            )}
+            <form
+              action={async () => {
+                "use server";
+                await signOut();
+              }}
+            >
+              <button className="button button-secondary">Dil</button>
+            </form>
+          </div>
         ) : (
           <Link href="/hyr" className="button button-primary">
             Hyr / Regjistrohu

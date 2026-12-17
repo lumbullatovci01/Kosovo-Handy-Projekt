@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Pwa from "@/components/Pwa";
+import BottomNav from "@/components/BottomNav";
 import SiteHeader from "../components/SiteHeader";
 
 const geistSans = Geist({
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
   description: "Puntorë të shërbimeve të shtëpisë në Kosovë",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icon.png",
-    apple: "/icon.png",
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
   },
 };
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Pwa />
         <SiteHeader />
         {children}
+        <BottomNav />
       </body>
     </html>
   );

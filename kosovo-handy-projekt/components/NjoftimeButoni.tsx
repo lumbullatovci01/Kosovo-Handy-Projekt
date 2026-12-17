@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { saveSubscription, removeSubscription } from "@/app/actions/push";
+import {
+  saveSubscription,
+  removeSubscription,
+  testPushNotification,
+} from "@/app/actions/push";
 
 type Gjendja = "duke-u-kontrolluar" | "nuk-mbeshtetet" | "joaktiv" | "aktiv" | "bllokuar";
 
@@ -14,6 +18,7 @@ function urlBase64ToUint8Array(base64: string) {
 export default function NjoftimeButoni() {
   const [gjendja, setGjendja] = useState<Gjendja>("duke-u-kontrolluar");
   const [mesazhi, setMesazhi] = useState("");
+  const [dukeTestuar, setDukeTestuar] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,12 +58,12 @@ export default function NjoftimeButoni() {
       setMesazhi("Mungon celesi publik VAPID.");
       return;
     }
-    const leja = await Notification.requestPermission();
-    if (leja !== "granted") {
-      setGjendja(leja === "denied" ? "bllokuar" : "joaktiv");
-      return;
-    }
     try {
+      const leja = await Notification.requestPermission();
+      if (leja !== "granted") {
+        setGjendja(leja === "denied" ? "bllokuar" : "joaktiv");
+        return;
+      }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
@@ -76,6 +81,27 @@ export default function NjoftimeButoni() {
       setGjendja("aktiv");
     } catch {
       setMesazhi("Nuk u aktivizuan njoftimet. Provo perseri.");
+    }
+  }
+
+  async function testo() {
+    setDukeTestuar(true);
+    setMesazhi("");
+    try {
+      const result = await testPushNotification();
+      if (result.ok) {
+        setMesazhi("Push prove u dergua. Duhet te shfaqet ne kete pajisje.");
+      } else if (result.reason === "subscription") {
+        setMesazhi("Kjo llogari nuk ka abonim push ne kete pajisje. Aktivizo njoftimet perseri.");
+      } else if (result.reason === "config") {
+        setMesazhi("Konfigurimi VAPID mungon ne server.");
+      } else {
+        setMesazhi("Push-i prove nuk u dergua. Kontrollo lidhjen dhe provo perseri.");
+      }
+    } catch {
+      setMesazhi("Nuk u dergua push-i prove. Provo perseri.");
+    } finally {
+      setDukeTestuar(false);
     }
   }
 
@@ -112,9 +138,14 @@ export default function NjoftimeButoni() {
         </button>
       )}
       {gjendja === "aktiv" && (
-        <button type="button" onClick={caktivizo} className={btn}>
-          Caktivizo njoftimet
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={testo} disabled={dukeTestuar} className={btn}>
+            {dukeTestuar ? "Po dergohet..." : "Dergoni push prove"}
+          </button>
+          <button type="button" onClick={caktivizo} className={btn}>
+            Caktivizo njoftimet
+          </button>
+        </div>
       )}
       {mesazhi && (
         <p role="alert" className="mt-2 text-red-500">

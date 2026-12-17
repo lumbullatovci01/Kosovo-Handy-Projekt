@@ -2,6 +2,7 @@
 
 import { neon } from "@neondatabase/serverless";
 import { auth } from "@/auth";
+import { sendTestPush } from "@/lib/push";
 
 type SubscriptionInput = { endpoint: string; p256dh: string; auth: string };
 
@@ -49,4 +50,10 @@ export async function removeSubscription(endpoint: string) {
     WHERE endpoint = ${endpoint} AND owner_login = ${login}
   `;
   return { ok: true };
+}
+
+export async function testPushNotification() {
+  const login = await currentLogin();
+  if (!login) return { ok: false, reason: "login" as const };
+  return sendTestPush(login);
 }

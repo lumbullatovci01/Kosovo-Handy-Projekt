@@ -5,24 +5,56 @@ import AuthBar from "./AuthBar";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ profesioni?: string }>;
+  searchParams: Promise<{ profesioni?: string; qyteti?: string }>;
 }) {
-  const { profesioni } = await searchParams;
+  const { profesioni, qyteti } = await searchParams;
   const sql = neon(process.env.DATABASE_URL!);
 
   const trades = await sql`SELECT DISTINCT trade FROM handymen ORDER BY trade`;
-  const handymen = profesioni
-    ? await sql`
-        SELECT * FROM handymen
-        WHERE trade = ${profesioni}
-        ORDER BY rating DESC NULLS LAST
-        LIMIT 5
-      `
-    : await sql`
-        SELECT * FROM handymen
-        ORDER BY rating DESC NULLS LAST
-        LIMIT 5
-      `;
+  const handymen =
+    profesioni && qyteti
+      ? await sql`
+          SELECT * FROM handymen
+          WHERE trade = ${profesioni}
+            AND city ILIKE ${`%${qyteti}%`}
+          ORDER BY rating DESC NULLS LAST
+          LIMIT 200
+        `
+      : profesioni
+        ? await sql`
+            SELECT * FROM handymen
+            WHERE trade = ${profesioni}
+            ORDER BY rating DESC NULLS LAST
+            LIMIT 200
+          `
+        : qyteti
+          ? await sql`
+              SELECT * FROM handymen
+              WHERE city ILIKE ${`%${qyteti}%`}
+              ORDER BY rating DESC NULLS LAST
+              LIMIT 200
+            `
+          : await sql`
+              SELECT * FROM handymen
+              ORDER BY rating DESC NULLS LAST
+              LIMIT 200
+            `;
+  const femaleNames = new Set([
+    "blerta hoxha",
+    "lirije kryeziu",
+    "lirje kryeziu",
+    "lirie kryeziu",
+    "mimoza sadiku",
+    "leonita gashi",
+  ]);
+  const sortedHandymen = [...handymen]
+    .sort((a, b) => {
+      const aFemale = femaleNames.has(String(a.name).trim().toLowerCase());
+      const bFemale = femaleNames.has(String(b.name).trim().toLowerCase());
+      if (aFemale !== bFemale) return aFemale ? 1 : -1;
+      return Number(b.rating ?? 0) - Number(a.rating ?? 0);
+    })
+    .slice(0, 20);
 
   const wrap = "mx-auto w-full max-w-7xl px-4 md:px-8";
   const chip = "shrink-0 rounded-lg border px-4 py-2 text-sm font-medium";
@@ -42,10 +74,10 @@ export default async function Home({
         >
           <div>
             <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
-              Gjej ndihmen qe te duhet ne shtepi
+              Gjej shërbimin e duhur për punët e shtëpisë
             </h1>
             <p className="mt-4 max-w-md text-teal-100 md:text-lg">
-              Puntore te besueshem, me cmime te qarta dhe vleresime.
+              Krahaso mjeshtrit sipas qytetit, çmimit dhe vlerësimeve.
             </p>
           </div>
 
@@ -70,6 +102,16 @@ export default async function Home({
                 </option>
               ))}
             </select>
+            <label htmlFor="qyteti" className="mt-3 block font-semibold">
+              Qyteti
+            </label>
+            <input
+              id="qyteti"
+              name="qyteti"
+              defaultValue={qyteti ?? ""}
+              placeholder="P.sh. Prishtine"
+              className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3"
+            />
             <button className="button button-primary mt-3 w-full">
               Kerko puntorin
             </button>
@@ -97,32 +139,45 @@ export default async function Home({
           id="top"
           className="mt-8 mb-4 text-2xl font-semibold tracking-tight"
         >
-          {profesioni ? `Me te miret: ${profesioni}` : "Top 5 puntoret"}
+          {profesioni
+            ? `Me te miret: ${profesioni}${qyteti ? ` ne ${qyteti}` : ""}`
+            : qyteti
+              ? `Puntoret ne ${qyteti}`
+              : "Puntoret kryesore"}
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {handymen.map((h) => (
-            <Link
-              key={h.id}
-              href={`/puntori/${h.id}`}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:border-teal-700 hover:shadow-md"
-            >
-              <div>
-                <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-teal-50 text-xl font-semibold text-teal-800">
-                  {String(h.name).charAt(0)}
-                </div>
-                <div className="mt-4 font-semibold">{h.name}</div>
-                <div className="text-sm text-slate-500">
-                  {h.trade} · {h.city}
-                </div>
-              </div>
-              <div className="mt-5 flex justify-between border-t border-slate-100 pt-4 text-sm">
-                <span>{h.rating ? `★ ${h.rating}` : "Pa vleresim"}</span>
-                <span className="font-semibold">{h.price_per_hour} €/ore</span>
-              </div>
+        {sortedHandymen.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">
+            Nuk u gjet asnje puntor me keto filtre.
+            <Link href="/" className="ml-2 font-semibold text-teal-700">
+              Pashtro filtrat
             </Link>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {sortedHandymen.map((h) => (
+              <Link
+                key={h.id}
+                href={`/puntori/${h.id}`}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:border-teal-700 hover:shadow-md"
+              >
+                <div>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-teal-50 text-xl font-semibold text-teal-800">
+                    {String(h.name).charAt(0)}
+                  </div>
+                  <div className="mt-4 font-semibold">{h.name}</div>
+                  <div className="text-sm text-slate-500">
+                    {h.trade} · {h.city}
+                  </div>
+                </div>
+                <div className="mt-5 flex justify-between border-t border-slate-100 pt-4 text-sm">
+                  <span>{h.rating ? `★ ${h.rating}` : "Pa vleresim"}</span>
+                  <span className="font-semibold">{h.price_per_hour} €/ore</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <footer className="border-t border-slate-200 bg-white">
