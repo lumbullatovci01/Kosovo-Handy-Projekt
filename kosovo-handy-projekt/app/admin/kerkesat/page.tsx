@@ -1,6 +1,6 @@
-import { updateRequestStatus } from "@/app/actions/admin";
 import { auth } from "@/auth";
 import Logo from "@/components/Logo";
+import RequestStatusForm from "@/components/admin/RequestStatusForm";
 import NjoftimeButoni from "@/components/NjoftimeButoni";
 import { isAdmin } from "@/lib/admin";
 import { neon } from "@neondatabase/serverless";
@@ -131,27 +131,11 @@ export default async function AdminKerkesatPage({
                 >
                   Telefono {k.client_phone}
                 </a>
-                <form action={updateRequestStatus} className="mt-2 flex gap-2">
-                  <input type="hidden" name="id" value={k.id} />
-                  <select
-                    key={k.status}
-                    name="status"
-                    defaultValue={k.status}
-                    className="flex-1 rounded-lg border border-gray-300 bg-white p-2"
-                  >
-                    {Object.entries(STATUSET).map(([value, s]) => (
-                      <option key={value} value={value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-teal-700 px-4 font-semibold text-white"
-                  >
-                    Ruaj
-                  </button>
-                </form>
+                <RequestStatusForm
+                  id={k.id}
+                  status={k.status}
+                  statuses={STATUSET}
+                />
               </div>
             </article>
           ))}

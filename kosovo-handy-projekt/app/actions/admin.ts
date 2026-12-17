@@ -7,6 +7,11 @@ import { revalidatePath } from "next/cache";
 import { notifyRequestStatus } from "@/lib/push";
 
 const STATUSES = ["e_re", "ne_proces", "e_perfunduar"];
+type RequestStatusActionState = {
+  status: "idle" | "success" | "error";
+  message: string;
+  savedStatus?: string;
+};
 
 async function checkAdmin() {
   const session = await auth();
@@ -30,12 +35,20 @@ function refresh() {
   revalidatePath("/");
 }
 
-export async function updateRequestStatus(formData: FormData) {
-  if (!(await checkAdmin())) return;
+export async function updateRequestStatus(
+  previousState: RequestStatusActionState,
+  formData: FormData
+): Promise<RequestStatusActionState> {
+  void previousState;
+  if (!(await checkAdmin())) {
+    return { status: "error", message: "Nuk ke leje për ta ndryshuar statusin." };
+  }
 
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
-  if (!id || !STATUSES.includes(status)) return;
+  if (!id || !STATUSES.includes(status)) {
+    return { status: "error", message: "Kërkesa ose statusi nuk është i vlefshëm." };
+  }
 
   const sql = neon(process.env.DATABASE_URL!);
   const updated = await sql`
@@ -51,6 +64,7 @@ export async function updateRequestStatus(formData: FormData) {
     );
   }
   revalidatePath("/admin/kerkesat");
+  return { status: "success", message: "Statusi u ruajt.", savedStatus: status };
 }
 
 export async function addHandyman(formData: FormData) {
