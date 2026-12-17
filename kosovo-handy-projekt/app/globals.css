@@ -563,3 +563,13 @@ body .global-header .brand {
   color: var(--muted);
   text-align: center;
 }
+
+@media (max-width: 767px) {
+  .auth-actions {
+    position: relative;
+  }
+
+  .notification-bell {
+    position: static;
+  }
+}
