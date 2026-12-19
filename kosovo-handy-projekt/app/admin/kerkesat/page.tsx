@@ -3,6 +3,7 @@ import Logo from "@/components/Logo";
 import RequestStatusForm from "@/components/admin/RequestStatusForm";
 import NjoftimeButoni from "@/components/NjoftimeButoni";
 import { isAdmin } from "@/lib/admin";
+import { tradeLabel } from "@/lib/profession";
 import { neon } from "@neondatabase/serverless";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -105,7 +106,8 @@ export default async function AdminKerkesatPage({
                 </span>
               </div>
               <div className="text-sm text-gray-500">
-                Kerkon: {k.handyman_name} ({k.trade})
+                Kerkon: {k.handyman_name} (
+                {tradeLabel(k.trade, k.handyman_name)})
               </div>
               <p className="mt-3">{k.description}</p>
               <div className="mt-3 text-sm">
