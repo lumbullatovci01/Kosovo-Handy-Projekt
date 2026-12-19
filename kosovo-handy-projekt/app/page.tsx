@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import Link from "next/link";
+import { tradeLabel } from "@/lib/profession";
 import AuthBar from "./AuthBar";
 
 export default async function Home({
@@ -152,7 +153,7 @@ export default async function Home({
                   </div>
                   <div className="mt-4 font-semibold">{h.name}</div>
                   <div className="text-sm text-slate-500">
-                    {h.trade} · {h.city}
+                    {tradeLabel(h.trade, h.name)} · {h.city}
                   </div>
                 </div>
                 <div className="mt-5 flex justify-between border-t border-slate-100 pt-4 text-sm">
