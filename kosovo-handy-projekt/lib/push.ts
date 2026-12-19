@@ -1,6 +1,6 @@
-import * as webpush from "web-push";
-import { neon } from "@neondatabase/serverless";
 import { getAdminLogins } from "@/lib/admin";
+import { neon } from "@neondatabase/serverless";
+import * as webpush from "web-push";
 
 type Payload = { title: string; body: string; url: string };
 
@@ -26,18 +26,22 @@ function short(text: string, max: number) {
 
 export async function notifyNewRequest(
   handymanId: number,
-  r: { name: string; phone: string; city: string; description: string }
+  r: { name: string; phone: string; city: string; description: string },
 ) {
   try {
     if (!configure()) return;
     const sql = neon(process.env.DATABASE_URL!);
 
-    const hRows = await sql`SELECT name, owner_login FROM handymen WHERE id = ${handymanId}`;
+    const hRows =
+      await sql`SELECT name, owner_login FROM handymen WHERE id = ${handymanId}`;
     const h = hRows[0];
     if (!h) return;
 
-    const ownerLogin = h.owner_login ? String(h.owner_login).toLowerCase() : null;
-    const adminRows = await sql`SELECT email FROM customers WHERE role = 'admin'`;
+    const ownerLogin = h.owner_login
+      ? String(h.owner_login).toLowerCase()
+      : null;
+    const adminRows =
+      await sql`SELECT email FROM customers WHERE role = 'admin'`;
     const admins = [
       ...new Set([
         ...getAdminLogins().map((login) => login.toLowerCase()),
@@ -84,8 +88,6 @@ export async function notifyNewRequest(
       `;
     }
 
-    console.log(`push: ${subs.length} subscription(s) in total`);
-
     await Promise.all(
       subs.map(async (s) => {
         const login = String(s.owner_login).toLowerCase();
@@ -97,17 +99,20 @@ export async function notifyNewRequest(
         try {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify(payload)
+            JSON.stringify(payload),
           );
-          console.log("push: sent OK to", login);
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;
-          console.error("push: send failed, status", status, (err as Error).message);
+          console.error(
+            "push: send failed, status",
+            status,
+            (err as Error).message,
+          );
           if (status === 404 || status === 410) {
             await sql`DELETE FROM push_subscriptions WHERE endpoint = ${s.endpoint}`;
           }
         }
-      })
+      }),
     );
   } catch (err) {
     console.error("notifyNewRequest failed:", err);
@@ -116,7 +121,7 @@ export async function notifyNewRequest(
 
 export async function notifyRequestStatus(
   requestId: number,
-  status: "e_re" | "ne_proces" | "e_perfunduar"
+  status: "e_re" | "ne_proces" | "e_perfunduar",
 ) {
   try {
     if (!configure()) return;
@@ -157,21 +162,20 @@ export async function notifyRequestStatus(
         try {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify(payload)
+            JSON.stringify(payload),
           );
         } catch (err) {
           const statusCode = (err as { statusCode?: number }).statusCode;
           console.error(
             "push: status send failed",
             statusCode,
-            (err as Error).message
+            (err as Error).message,
           );
           if (statusCode === 404 || statusCode === 410) {
             await sql`DELETE FROM push_subscriptions WHERE endpoint = ${s.endpoint}`;
           }
         }
-
-      })
+      }),
     );
   } catch (err) {
     console.error("notifyRequestStatus failed:", err);
@@ -203,7 +207,7 @@ export async function sendTestPush(login: string) {
             title: "Push-i po funksionon",
             body: "Ky eshte nje njoftim prove nga Kosovo Handy.",
             url: "/",
-          } satisfies Payload)
+          } satisfies Payload),
         );
         return true;
       } catch (error) {
@@ -211,14 +215,14 @@ export async function sendTestPush(login: string) {
         console.error(
           "push: test send failed",
           statusCode,
-          (error as Error).message
+          (error as Error).message,
         );
         if (statusCode === 404 || statusCode === 410) {
           await sql`DELETE FROM push_subscriptions WHERE endpoint = ${subscription.endpoint}`;
         }
         return false;
       }
-    })
+    }),
   );
   return results.some(Boolean)
     ? { ok: true as const }
