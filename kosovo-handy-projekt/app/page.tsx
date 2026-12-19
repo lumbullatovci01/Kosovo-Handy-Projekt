@@ -39,22 +39,7 @@ export default async function Home({
               ORDER BY rating DESC NULLS LAST
               LIMIT 200
             `;
-  const femaleNames = new Set([
-    "blerta hoxha",
-    "lirije kryeziu",
-    "lirje kryeziu",
-    "lirie kryeziu",
-    "mimoza sadiku",
-    "leonita gashi",
-  ]);
-  const sortedHandymen = [...handymen]
-    .sort((a, b) => {
-      const aFemale = femaleNames.has(String(a.name).trim().toLowerCase());
-      const bFemale = femaleNames.has(String(b.name).trim().toLowerCase());
-      if (aFemale !== bFemale) return aFemale ? 1 : -1;
-      return Number(b.rating ?? 0) - Number(a.rating ?? 0);
-    })
-    .slice(0, 20);
+  const sortedHandymen = handymen.slice(0, 20);
 
   const wrap = "mx-auto w-full max-w-7xl px-4 md:px-8";
   const chip = "shrink-0 rounded-lg border px-4 py-2 text-sm font-medium";
@@ -172,7 +157,9 @@ export default async function Home({
                 </div>
                 <div className="mt-5 flex justify-between border-t border-slate-100 pt-4 text-sm">
                   <span>{h.rating ? `★ ${h.rating}` : "Pa vleresim"}</span>
-                  <span className="font-semibold">{h.price_per_hour} €/ore</span>
+                  <span className="font-semibold">
+                    {h.price_per_hour} €/ore
+                  </span>
                 </div>
               </Link>
             ))}
