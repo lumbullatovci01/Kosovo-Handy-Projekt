@@ -34,7 +34,9 @@ export default function NotificationBell() {
     let cancelled = false;
     async function initialLoad() {
       try {
-        const response = await fetch("/api/notifications", { cache: "no-store" });
+        const response = await fetch("/api/notifications", {
+          cache: "no-store",
+        });
         const data = await response.json();
         if (!cancelled) {
           setItems(data.notifications ?? []);
@@ -67,30 +69,46 @@ export default function NotificationBell() {
 
   useEffect(() => {
     function close(event: MouseEvent) {
-      if (panel.current && !panel.current.contains(event.target as Node)) setOpen(false);
+      if (panel.current && !panel.current.contains(event.target as Node))
+        setOpen(false);
     }
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
   async function readAll() {
-    await fetch("/api/notifications", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "read-all" }),
-    });
+    setItems((current) => current.map((item) => ({ ...item, is_read: true })));
+    setUnread(0);
+    try {
+      await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "read-all" }),
+      });
+    } catch {
+      // if it fails, load() below brings back the real state
+    }
     await load();
   }
 
   async function readOne(item: NotificationItem) {
-    if (!item.is_read) {
+    setOpen(false);
+    if (item.is_read) return;
+
+    setItems((current) =>
+      current.map((n) => (n.id === item.id ? { ...n, is_read: true } : n)),
+    );
+    setUnread((value) => Math.max(0, value - 1));
+
+    try {
       await fetch("/api/notifications", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: item.id }),
       });
+    } catch {
+      // the next refresh will correct the number if the request failed
     }
-    setOpen(false);
   }
 
   return (
@@ -105,7 +123,11 @@ export default function NotificationBell() {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 20h4" />
         </svg>
-        {unread > 0 && <span className="notification-badge">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && (
+          <span className="notification-badge">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
       </button>
 
       {open && (
@@ -134,7 +156,9 @@ export default function NotificationBell() {
                   <div>
                     <strong>{item.title}</strong>
                     <p>{item.message}</p>
-                    <time>{new Date(item.created_at).toLocaleString("sq-AL")}</time>
+                    <time>
+                      {new Date(item.created_at).toLocaleString("sq-AL")}
+                    </time>
                   </div>
                 </Link>
               ))}
