@@ -4,6 +4,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import Logo from "@/components/Logo";
 import FavoriteButton from "@/components/FavoriteButton";
+import { tradeLabel } from "@/lib/profession";
 
 export default async function PuntoriPage({
   params,
@@ -42,17 +43,14 @@ export default async function PuntoriPage({
       </Link>
       <h1 className="text-2xl font-bold mt-3">{h.name}</h1>
       <p>
-        {h.trade} · {h.city}
+        {tradeLabel(h.trade, h.name)} · {h.city}
       </p>
       <p>
         {h.price_per_hour}€/orë · ⭐ {h.rating}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <a
-          href={`tel:${h.phone}`}
-          className="button button-primary"
-        >
+        <a href={`tel:${h.phone}`} className="button button-primary">
           Telefono
         </a>
         <Link
